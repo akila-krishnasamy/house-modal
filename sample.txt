@@ -1,0 +1,390 @@
+# Deploying Your First AI Web App using FastAPI + Gradio on Render.
+
+---
+
+## 🧰 What You’ll Build
+
+An **AI web app** that:
+
+- Uses a trained ML model to predict house prices
+- Has a **FastAPI backend**
+- Provides a **Gradio UI**
+- Is hosted on **Render.com** (Free!)
+
+---
+
+## 🧾 Prerequisites
+
+✅ Files Required:
+
+- `main.py`
+- `requirements.txt`
+- `house_model.pkl` (your trained model)
+
+✅ Accounts Needed:
+
+- [GitHub](https://github.com/)
+- [Render](https://render.com/)
+
+✅ No Credit Card Required ✅
+
+---
+
+## 🛠️ Step-by-Step Guide
+
+---
+
+### ✅ 1. Prepare Your Project Locally
+
+Create a folder like `house-price-app` and add the following:
+
+---
+
+### 📄 `main.py`
+
+```python
+from fastapi import FastAPI
+from fastapi import FastAPI
+from pydantic import BaseModel
+from typing import Optional
+import joblib
+
+app = FastAPI()
+model = joblib.load("house_model.pkl")
+
+class Input(BaseModel):
+    data: Optional[list] = [8.3252, 41.0, 6.98, 1.02, 322, 2.55, 37.88, -122.23]
+
+@app.post("/predict")
+def predict(input: Input = Input()):
+    pred = model.predict([input.data])
+    return {"prediction": pred[0]}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=10000)
+```
+
+---
+
+### 📄 `requirements.txt`
+
+```
+fastapi
+uvicorn
+gradio
+joblib
+scikit-learn
+pydantic
+
+```
+
+---
+
+### 📦 `house_model.pkl`
+
+- Export it from Colab using:
+
+```python
+from google.colab import files
+files.download("house_model.pkl")
+
+```
+
+Move the downloaded file into your project folder.
+
+---
+
+## 🐙 2. Push to GitHub
+
+1. Create a new repo on GitHub (e.g., `house-price-api`)
+2. Initialize git and push your code:
+
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/your-username/house-price-api.git
+git push -u origin main
+```
+
+---
+
+## 🧱 Files You Need in `C:\Users\skc\Desktop\house-price-api`
+
+1. `main.py` – Your FastAPI + Gradio app
+2. `requirements.txt` – Dependencies
+3. `house_model.pkl` – Your trained model file
+
+You’ll push these to GitHub.
+
+---
+
+## ✅ Step-by-Step: Push to GitHub (First Time Setup)
+
+#
+## 🔧 1. Install Git (if not done already)
+
+- Download from: https://git-scm.com/download/win
+- Install with default settings
+- Restart your computer (if needed)
+
+---
+
+### 🪪 2. Open Git Bash or PowerShell
+
+```powershell
+cd "C:\Users\skc\Desktop"
+mkdir house-price-api
+cd house-price-api
+
+```
+
+Move or copy your 3 files (`main.py`, `requirements.txt`, `house_model.pkl`) into this folder before continuing.
+
+---
+
+### 🔑 3. Set Your Git Identity (One-Time)
+
+```bash
+git config --global user.name "Suraj M"
+git config --global user.email "your-email@example.com"
+
+```
+
+Replace with your actual name and GitHub email.
+
+---
+
+### 🗃️ 4. Initialize Local Git Repo
+
+```bash
+git init
+
+```
+
+---
+
+### 📦 5. Add Your Files
+
+```bash
+git add .
+
+```
+
+---
+
+### 📝 6. Commit Your Changes
+
+```bash
+git commit -m "Initial commit with FastAPI + Gradio + model"
+
+```
+
+---
+
+### 🌐 7. Create a New Repo on GitHub
+
+1. Go to https://github.com/BytesofSurajm
+2. Click **New Repository**
+    - Name it: `house-price-api`
+    - Keep it **public**
+    - Don’t initialize with README
+    - Click **Create repository**
+
+You’ll now see a page with `git remote add` instructions.
+
+---
+
+### 🔁 8. Link Your Local Folder to GitHub
+
+```bash
+git remote add origin https://github.com/BytesofSurajm/house-price-api.git
+
+```
+
+---
+
+### 🚀 9. Push Your Files to GitHub
+
+```bash
+git branch -M main
+git push -u origin main
+
+```
+
+It will prompt you to log in — either via browser token or GitHub credentials.
+
+---
+
+## ✅ Result
+
+You’ll see your files (`main.py`, `requirements.txt`, `house_model.pkl`) appear on:
+
+🔗 https://github.com/BytesofSurajm/house-price-api
+
+---
+
+Let me know if you want to **add a README.md**, or deploy this project via **Render** next.
+
+---
+
+## ☁️ 3. Deploy on Render
+
+1. Go to [https://render.com](https://render.com/)
+2. Click **"New + → Web Service"**
+3. Connect your GitHub and select your repo
+4. Fill the form:
+    - **Name:** house-price-predictor
+    - **Runtime:** Python 3
+    - **Build Command:** (leave blank)
+    - **Start Command:**
+
+```bash
+uvicorn main:app --host=0.0.0.0 --port=10000
+
+```
+
+1. Choose **Free Instance**
+2. Click **Deploy**
+
+---
+
+## 🌍 4. View Your App
+
+In 1–2 minutes, you’ll get a public link like:
+
+```
+https://house-price-predictor.onrender.com
+
+```
+
+Use:
+
+- `/` → blank
+- `/predict` → FastAPI endpoint
+- `main.py` will auto-launch Gradio if used locally
+
+---
+
+## 🔎 5. Test It via API
+
+Use [https://reqbin.com](https://reqbin.com/) or Postman:
+
+- Method: **POST**
+- URL: `https://your-app.onrender.com/predict`
+- Body:
+
+```json
+{
+  "data": [8.3252, 41.0, 6.98, 1.02, 322.0, 2.55, 37.88, -122.23]
+}
+
+```
+
+You’ll get a JSON like:
+
+```json
+{"prediction": 452500.0}
+
+```
+
+---
+
+## That’s It
+
+You’ve now:
+
+✅ Trained an ML model
+
+✅ Built a backend with FastAPI
+
+✅ Created an interactive Gradio UI
+
+✅ Deployed it to the cloud with Render
+
+✅ All for FREE!
+
+---
+
+## 📦 Step-by-Step Code to Create `house_model.pkl`
+
+---
+
+### ✅ Option 1: Using Built-in California Housing Dataset
+
+```python
+# ✅ STEP 1: Import libraries
+from sklearn.datasets import fetch_california_housing
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+import joblib
+
+# ✅ STEP 2: Load dataset
+X, y = fetch_california_housing(return_X_y=True)
+
+# ✅ STEP 3: Split data
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# ✅ STEP 4: Train model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# ✅ STEP 5: Save trained model to file
+joblib.dump(model, "house_model.pkl")
+
+```
+
+---
+
+### ✅ Option 2: Using Kaggle CSV (`housing.csv`)
+
+1. Download the CSV from Kaggle:
+    
+    🔗 https://www.kaggle.com/datasets/camnugent/california-housing-prices
+    
+2. Upload `housing.csv` to Colab manually.
+
+```python
+# ✅ STEP 1: Import libraries
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+import joblib
+
+# ✅ STEP 2: Load the dataset
+df = pd.read_csv("housing.csv")
+
+# ✅ STEP 3: Clean and prepare data
+# Drop any missing values (if present)
+df = df.dropna()
+
+# Define features (X) and target (y)
+X = df.drop("median_house_value", axis=1)
+y = df["median_house_value"]
+
+# ✅ STEP 4: Split data
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# ✅ STEP 5: Train model
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# ✅ STEP 6: Save trained model to file
+joblib.dump(model, "house_model.pkl")
+
+```
+
+---
+
+## 💾 Download `house_model.pkl` from Colab
+
+```python
+from google.colab import files
+files.download("house_model.pkl")
+
+```
+
+> This will download the file to your local machine. You’ll use it in your main.py + Gradio + FastAPI deployment.
+>

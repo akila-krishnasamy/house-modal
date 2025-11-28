@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Delivery Logistics Performance Dashboard — Professional</title>
+  <!-- Plotly CDN -->
+  <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
+  <style>
+    :root{
+      --bg:#0b1020;--card:#0f1724;--muted:#94a3b8;--accent:#5b7dff;--glass:rgba(255,255,255,0.04);
+      --success:#22c55e;--danger:#ef4444;--surface-gradient:linear-gradient(135deg,#0f1724 0%, #071026 100%);
+      --kpi-bg:linear-gradient(120deg,#0b1224,#071126);
+      --radius:12px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background:var(--bg);color:#e6eef8;line-height:1.4;padding:20px;
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+    }
+
+    .container{max-width:1350px;margin:0 auto}
+
+    header.dashboard-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .title{display:flex;flex-direction:column}
+    h1{font-size:1.3rem;font-weight:600}
+    p.lead{color:var(--muted);font-size:0.9rem}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .file-input{background:var(--card);border:1px solid var(--glass);padding:8px;border-radius:10px}
+    input[type=file]{color:transparent}
+    .btn{background:var(--accent);border:none;padding:8px 12px;border-radius:10px;color:#fff;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid var(--glass)}
+
+    .top-grid{display:grid;grid-template-columns:1fr 420px;gap:16px}
+    .card{background:var(--surface-gradient);border-radius:var(--radius);padding:14px;border:1px solid var(--glass);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+
+    .filters{display:flex;flex-direction:column;gap:12px}
+    .filters-row{display:flex;gap:8px;flex-wrap:wrap}
+    label{font-size:0.75rem;color:var(--muted)}
+    select, .select-like{background:#07102a;border:1px solid rgba(255,255,255,0.03);color:#e6eef8;padding:8px;border-radius:8px;min-width:140px}
+
+    .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .kpi{background:var(--kpi-bg);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    .kpi small{color:var(--muted);display:block}
+    .kpi .value{font-size:1.2rem;font-weight:700;margin-top:6px}
+
+    .charts{margin-top:16px}
+    .charts-grid{display:grid;grid-template-columns:2fr 1fr;grid-auto-rows:320px;gap:16px}
+    .chart-area{height:100%;width:100%}
+
+    footer{margin-top:18px;color:var(--muted);font-size:0.85rem}
+
+    @media (max-width:1000px){
+      .top-grid{grid-template-columns:1fr}
+      .charts-grid{grid-template-columns:1fr}
+      .kpi-grid{grid-template-columns:repeat(2,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="dashboard-header">
+      <div class="title">
+        <h1>Delivery Logistics Performance Dashboard</h1>
+        <p class="lead">Upload a JSON array of deliveries to explore partner performance, delays, cost drivers and mode efficiency.</p>
+      </div>
+
+      <div class="controls">
+        <label class="file-input">
+          <input id="file-input" type="file" accept="application/json" />
+          <span class="btn ghost">Choose JSON</span>
+        </label>
+        <button id="sample-btn" class="btn">Load Sample</button>
+        <button id="reset-btn" class="btn ghost">Reset</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="top-grid">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div>
+              <strong>Filters</strong>
+              <div style="font-size:0.85rem;color:var(--muted)">Slice & dice deliveries</div>
+            </div>
+            <div id="filter-count" style="color:var(--muted)">No data loaded</div>
+          </div>
+
+          <div class="filters">
+            <div class="filters-row">
+              <div>
+                <label for="filter-partner">Partner</label><br>
+                <select id="filter-partner"><option value="__all__">All</option></select>
+              </div>
+              <div>
+                <label for="filter-region">Region</label><br>
+                <select id="filter-region"><option value="__all__">All</option></select>
+              </div>
+              <div>
+                <label for="filter-mode">Mode</label><br>
+                <select id="filter-mode"><option value="__all__">All</option></select>
+              </div>
+            </div>
+
+            <div class="filters-row">
+              <div>
+                <label for="filter-weather">Weather</label><br>
+                <select id="filter-weather"><option value="__all__">All</option></select>
+              </div>
+              <div>
+                <label for="filter-delayed">Delayed</label><br>
+                <select id="filter-delayed">
+                  <option value="__all__">All</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <div>
+                <label for="filter-package">Package</label><br>
+                <select id="filter-package"><option value="__all__">All</option></select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+              <button id="apply-btn" class="btn">Apply</button>
+              <button id="clear-btn" class="btn ghost">Clear Filters</button>
+              <div style="margin-left:auto;color:var(--muted);font-size:0.9rem" id="filtered-info"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div>
+              <strong>KPI Summary</strong>
+              <div style="font-size:0.85rem;color:var(--muted)">Based on current filters</div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <small>Total Deliveries</small>
+              <div id="kpi-total" class="value">0</div>
+            </div>
+            <div class="kpi">
+              <small>On-Time Rate</small>
+              <div id="kpi-on-time" class="value">0%</div>
+            </div>
+            <div class="kpi">
+              <small>Avg Rating</small>
+              <div id="kpi-rating" class="value">0.0</div>
+            </div>
+            <div class="kpi">
+              <small>Avg Delivery Time</small>
+              <div id="kpi-time" class="value">0.0 h</div>
+            </div>
+            <div class="kpi">
+              <small>Total Delivery Revenue</small>
+              <div id="kpi-cost" class="value">₹0</div>
+            </div>
+            <div class="kpi">
+              <small>Delayed %</small>
+              <div id="kpi-delayed-pct" class="value">0%</div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="charts">
+        <div class="charts-grid">
+          <div class="card" style="padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <div><strong>Partner Performance</strong><div style="font-size:0.85rem;color:var(--muted)">On-Time % vs Avg Rating</div></div>
+              <div style="font-size:0.85rem;color:var(--muted)">Hover for details</div>
+            </div>
+            <div id="chart-partner" class="chart-area"></div>
+
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button id="download-partner" class="btn ghost">Download Partner CSV</button>
+              <div style="margin-left:auto;color:var(--muted);font-size:0.85rem">Interactive</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-auto-rows:1fr;gap:16px">
+            <div class="card" style="height:100%">
+              <strong>Delay Rate by Weather & Vehicle</strong>
+              <div id="chart-weather-vehicle" class="chart-area" style="height:220px;margin-top:10px"></div>
+            </div>
+
+            <div class="card" style="height:100%">
+              <strong>Mode Efficiency Across Regions</strong>
+              <div id="chart-mode-region" class="chart-area" style="height:220px;margin-top:10px"></div>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column:1 / -1">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <div><strong>Cost vs Distance vs Weight (3D)</strong><div style="font-size:0.85rem;color:var(--muted)">Use rotate / zoom</div></div>
+              <div style="font-size:0.85rem;color:var(--muted)">3D Plot</div>
+            </div>
+            <div id="chart-cost-3d" class="chart-area" style="height:420px"></div>
+          </div>
+
+          <div class="card">
+            <strong>Actual vs Expected Delivery Time</strong>
+            <div id="chart-time-expected" class="chart-area" style="height:320px;margin-top:10px"></div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      Tip: The dashboard expects JSON array items containing keys like: delivery_id, delivery_partner, region, delivery_mode, vehicle_type, weather_condition, package_type, distance_km, package_weight_kg, expected_time_hours, delivery_time_hours, delayed (yes/no), delivery_cost, delivery_rating.
+    </footer>
+  </div>
+
+  <script>
+    // ----------------------- Utilities -----------------------
+    const toNumber = (v) => {
+      if (v === null || v === undefined) return null;
+      if (typeof v === 'number') return isNaN(v) ? null : v;
+      if (typeof v === 'string'){
+        const t = v.trim(); if (t==='') return null;
+        const n = Number(t); if (!isNaN(n)) return n;
+      }
+      return null;
+    };
+
+    const normalize = (v, fallback='Unknown') => {
+      if (v === null || v === undefined) return fallback;
+      const s = String(v).trim(); return s||fallback;
+    };
+
+    const formatNum = (n, d=1) => (n===null||isNaN(n))? '0.0' : Number(n).toFixed(d);
+    const formatCurrency = (n) => (n===null||isNaN(n))? '₹0' : '₹'+Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+
+    // ----------------------- State -----------------------
+    let rawData = [];
+    let data = [];
+
+    // Elements
+    const fileInput = document.getElementById('file-input');
+    const sampleBtn = document.getElementById('sample-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    const filterPartner = document.getElementById('filter-partner');
+    const filterRegion = document.getElementById('filter-region');
+    const filterMode = document.getElementById('filter-mode');
+    const filterWeather = document.getElementById('filter-weather');
+    const filterDelayed = document.getElementById('filter-delayed');
+    const filterPackage = document.getElementById('filter-package');
+    const applyBtn = document.getElementById('apply-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const filterCount = document.getElementById('filter-count');
+    const filteredInfo = document.getElementById('filtered-info');
+
+    // KPI nodes
+    const kTotal = document.getElementById('kpi-total');
+    const kOnTime = document.getElementById('kpi-on-time');
+    const kRating = document.getElementById('kpi-rating');
+    const kTime = document.getElementById('kpi-time');
+    const kCost = document.getElementById('kpi-cost');
+    const kDelayedPct = document.getElementById('kpi-delayed-pct');
+
+    // Charts
+    const chartPartner = document.getElementById('chart-partner');
+    const chartWeatherVehicle = document.getElementById('chart-weather-vehicle');
+    const chartModeRegion = document.getElementById('chart-mode-region');
+    const chartCost3d = document.getElementById('chart-cost-3d');
+    const chartTimeExpected = document.getElementById('chart-time-expected');
+
+    // ----------------------- Data preprocessing -----------------------
+    function preprocess(arr){
+      return arr.map((d, i)=>{
+        const dist = toNumber(d.distance_km);
+        const wt = toNumber(d.package_weight_kg);
+        const dt = toNumber(d.delivery_time_hours);
+        const et = toNumber(d.expected_time_hours);
+        const cost = toNumber(d.delivery_cost);
+        const rating = toNumber(d.delivery_rating);
+        const delayedRaw = normalize(d.delayed, 'no').toLowerCase();
+        const delayed = (delayedRaw==='yes'||delayedRaw==='true')? 'yes':'no';
+        return {
+          originalIndex:i,
+          delivery_id: normalize(d.delivery_id, ''),
+          delivery_partner: normalize(d.delivery_partner),
+          package_type: normalize(d.package_type,'Other'),
+          vehicle_type: normalize(d.vehicle_type),
+          delivery_mode: normalize(d.delivery_mode),
+          region: normalize(d.region),
+          weather_condition: normalize(d.weather_condition),
+          distance_km: dist,
+          package_weight_kg: wt,
+          delivery_time_hours: dt,
+          expected_time_hours: et,
+          delayed,
+          delivery_status: normalize(d.delivery_status),
+          delivery_rating: rating,
+          delivery_cost: cost
+        };
+      });
+    }
+
+    function uniqueValues(arr, key){
+      return Array.from(new Set(arr.map(r=>r[key]).filter(x=>x!==null && x!==undefined))).sort();
+    }
+
+    function populateSelect(el, values){
+      const current = el.value;
+      el.innerHTML = '';
+      const optAll = document.createElement('option'); optAll.value='__all__'; optAll.textContent='All'; el.appendChild(optAll);
+      values.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; el.appendChild(o);});
+      if([...el.options].some(o=>o.value===current)) el.value=current;
+    }
+
+    // ----------------------- Filtering -----------------------
+    function getFilters(){
+      return {
+        partner: filterPartner.value,
+        region: filterRegion.value,
+        mode: filterMode.value,
+        weather: filterWeather.value,
+        delayed: filterDelayed.value,
+        package: filterPackage.value
+      };
+    }
+
+    function applyFiltersToData(){
+      const f = getFilters();
+      const res = data.filter(r=>{
+        if(f.partner!=='__all__' && r.delivery_partner!==f.partner) return false;
+        if(f.region!=='__all__' && r.region!==f.region) return false;
+        if(f.mode!=='__all__' && r.delivery_mode!==f.mode) return false;
+        if(f.weather!=='__all__' && r.weather_condition!==f.weather) return false;
+        if(f.delayed!=='__all__' && r.delayed!==f.delayed) return false;
+        if(f.package!=='__all__' && r.package_type!==f.package) return false;
+        return true;
+      });
+      return res;
+    }
+
+    // ----------------------- KPIs -----------------------
+    function updateKPIs(filtered){
+      const total = filtered.length;
+      kTotal.textContent = total.toLocaleString('en-IN');
+      if(!total){ kOnTime.textContent='0%'; kRating.textContent='0.0'; kTime.textContent='0.0 h'; kCost.textContent='₹0'; kDelayedPct.textContent='0%'; return; }
+
+      let onTime=0, ratingSum=0, ratingCount=0, timeSum=0, timeCount=0, costSum=0, delayedCount=0;
+      filtered.forEach(r=>{
+        if(r.delayed==='no') onTime++;
+        else delayedCount++;
+        if(r.delivery_rating!==null && !isNaN(r.delivery_rating)){ ratingSum+=r.delivery_rating; ratingCount++; }
+        if(r.delivery_time_hours!==null && !isNaN(r.delivery_time_hours)){ timeSum+=r.delivery_time_hours; timeCount++; }
+        if(r.delivery_cost!==null && !isNaN(r.delivery_cost)){ costSum+=r.delivery_cost; }
+      });
+
+      const onTimeRate = (onTime/total)*100;
+      const avgRating = ratingCount? (ratingSum/ratingCount):0;
+      const avgTime = timeCount? (timeSum/timeCount):0;
+      const delayedPct = (delayedCount/total)*100;
+
+      kOnTime.textContent = formatNum(onTimeRate,1)+'%';
+      kRating.textContent = formatNum(avgRating,2);
+      kTime.textContent = formatNum(avgTime,2)+' h';
+      kCost.textContent = formatCurrency(costSum);
+      kDelayedPct.textContent = formatNum(delayedPct,1)+'%';
+
+      filteredInfo.textContent = `${total.toLocaleString('en-IN')} deliveries`;
+      filterCount.textContent = `Showing ${total.toLocaleString('en-IN')}`;
+    }
+
+    // ----------------------- Charts -----------------------
+    function renderPartnerChart(filtered){
+      if(!filtered.length){ Plotly.react(chartPartner, [], {annotations:[{text:'No data',showarrow:false}]}, {responsive:true}); return; }
+      const grouped = {};
+      filtered.forEach(r=>{
+        const k = r.delivery_partner;
+        if(!grouped[k]) grouped[k] = {total:0,onTime:0,ratingSum:0,ratingCount:0};
+        grouped[k].total++;
+        if(r.delayed==='no') grouped[k].onTime++;
+        if(r.delivery_rating!==null && !isNaN(r.delivery_rating)){ grouped[k].ratingSum+=r.delivery_rating; grouped[k].ratingCount++; }
+      });
+      const partners = Object.keys(grouped).sort();
+      const onTime = partners.map(p=> grouped[p].total ? (grouped[p].onTime/grouped[p].total)*100 : 0);
+      const avgRating = partners.map(p=> grouped[p].ratingCount ? (grouped[p].ratingSum/grouped[p].ratingCount) : 0);
+
+      const t1 = { x:partners, y:onTime, type:'bar', name:'On-Time %', marker:{opacity:0.9} };
+      const t2 = { x:partners, y:avgRating, type:'bar', name:'Avg Rating', yaxis:'y2', marker:{opacity:0.95} };
+
+      const layout = { margin:{t:20,r:50,b:120,l:60}, barmode:'group', xaxis:{tickangle:-30}, yaxis:{title:'On-Time %'}, yaxis2:{title:'Avg Rating',overlaying:'y',side:'right'} };
+      Plotly.react(chartPartner, [t1,t2], layout, {responsive:true,displaylogo:false});
+    }
+
+    function renderWeatherVehicleChart(filtered){
+      if(!filtered.length){ Plotly.react(chartWeatherVehicle, [], {annotations:[{text:'No data',showarrow:false}]}, {responsive:true}); return; }
+      const weathers = uniqueValues(filtered,'weather_condition');
+      const vehicles = uniqueValues(filtered,'vehicle_type');
+      const matrix = vehicles.map(v=> weathers.map(w=> null));
+      const stats = {};
+      filtered.forEach(r=>{
+        const key = `${r.weather_condition}||${r.vehicle_type}`;
+        if(!stats[key]) stats[key] = {total:0,delayed:0};
+        stats[key].total++;
+        if(r.delayed==='yes') stats[key].delayed++;
+      });
+      vehicles.forEach((v,vi)=> weathers.forEach((w,wi)=>{
+        const key = `${w}||${v}`; const s = stats[key]; matrix[vi][wi] = s && s.total ? (s.delayed/s.total)*100 : 0;
+      }));
+
+      const trace = { x:weathers, y:vehicles, z:matrix, type:'heatmap', colorbar:{title:'Delay %'} };
+      const layout = { margin:{t:20,l:80,b:80} };
+      Plotly.react(chartWeatherVehicle, [trace], layout, {responsive:true,displaylogo:false});
+    }
+
+    function renderModeRegionChart(filtered){
+      if(!filtered.length){ Plotly.react(chartModeRegion, [], {annotations:[{text:'No data',showarrow:false}]}, {responsive:true}); return; }
+      const regions = uniqueValues(filtered,'region');
+      const modes = uniqueValues(filtered,'delivery_mode');
+      const stats = {};
+      filtered.forEach(r=>{
+        const key = `${r.delivery_mode}||${r.region}`;
+        if(!stats[key]) stats[key] = {sum:0,count:0};
+        if(r.delivery_time_hours!==null && !isNaN(r.delivery_time_hours)){ stats[key].sum+=r.delivery_time_hours; stats[key].count++; }
+      });
+      const traces = modes.map(mode=>{
+        const y = regions.map(region=>{
+          const key = `${mode}||${region}`; const s = stats[key]; return s && s.count ? s.sum/s.count : null;
+        });
+        return { x:regions, y, mode:'lines+markers', type:'scatter', name:mode };
+      });
+      const layout = { margin:{t:10,b:80} };
+      Plotly.react(chartModeRegion, traces, layout, {responsive:true,displaylogo:false});
+    }
+
+    function renderCost3D(filtered){
+      if(!filtered.length){ Plotly.react(chartCost3d, [], {annotations:[{text:'No data',showarrow:false}]}, {responsive:true}); return; }
+      const x=[], y=[], z=[], txt=[];
+      filtered.forEach(r=>{
+        if(r.distance_km!==null && r.package_weight_kg!==null && r.delivery_cost!==null){ x.push(r.distance_km); y.push(r.package_weight_kg); z.push(r.delivery_cost); txt.push(`Partner: ${r.delivery_partner}<br>Mode: ${r.delivery_mode}<br>Cost: ₹${formatNum(r.delivery_cost,2)}`); }
+      });
+      const trace = { x,y,z, mode:'markers', type:'scatter3d', text:txt, hovertemplate: '%{text}<br>Distance: %{x} km<br>Weight: %{y} kg<extra></extra>', marker:{size:3,opacity:0.8} };
+      const layout = { margin:{t:10} , scene:{ xaxis:{title:'Distance (km)'}, yaxis:{title:'Weight (kg)'}, zaxis:{title:'Cost (₹)'}} };
+      Plotly.react(chartCost3d, [trace], layout, {responsive:true,displaylogo:false});
+    }
+
+    function renderTimeExpected(filtered){
+      if(!filtered.length){ Plotly.react(chartTimeExpected, [], {annotations:[{text:'No data',showarrow:false}]}, {responsive:true}); return; }
+      const onX=[], onY=[], delX=[], delY=[];
+      filtered.forEach(r=>{
+        if(r.delivery_time_hours!==null && r.expected_time_hours!==null){ if(r.delayed==='yes'){ delX.push(r.expected_time_hours); delY.push(r.delivery_time_hours);} else { onX.push(r.expected_time_hours); onY.push(r.delivery_time_hours); } }
+      });
+      const t1 = { x:onX, y:onY, mode:'markers', type:'scatter', name:'On-Time' };
+      const t2 = { x:delX, y:delY, mode:'markers', type:'scatter', name:'Delayed', marker:{symbol:'x'} };
+      const layout = { margin:{t:10,b:60,l:60}, xaxis:{title:'Expected Time (hours)'}, yaxis:{title:'Actual Time (hours)'}, shapes:[{type:'line',x0:0,y0:0,x1:1,y1:1,xref:'paper',yref:'paper',line:{dash:'dot'}}] };
+      Plotly.react(chartTimeExpected, [t1,t2], layout, {responsive:true,displaylogo:false});
+    }
+
+    function renderAll(){
+      const filtered = applyFiltersToData();
+      updateKPIs(filtered);
+      renderPartnerChart(filtered);
+      renderWeatherVehicleChart(filtered);
+      renderModeRegionChart(filtered);
+      renderCost3D(filtered);
+      renderTimeExpected(filtered);
+    }
+
+    // ----------------------- File Handling & Sample -----------------------
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        try{
+          const parsed = JSON.parse(ev.target.result);
+          if(!Array.isArray(parsed)){ alert('JSON must be an array of delivery objects'); return; }
+          rawData = parsed; data = preprocess(parsed);
+          populateSelects(); renderAll();
+        }catch(err){ console.error(err); alert('Failed to parse JSON file. See console.'); }
+      };
+      reader.readAsText(f);
+    });
+
+    sampleBtn.addEventListener('click', ()=>{
+      // small sample dataset
+      const sample = [
+        { delivery_id:'D001', delivery_partner:'FastShip', package_type:'Small', vehicle_type:'Bike', delivery_mode:'Road', region:'North', weather_condition:'Clear', distance_km:5, package_weight_kg:0.5, expected_time_hours:0.5, delivery_time_hours:0.4, delayed:'no', delivery_cost:40, delivery_rating:4.8 },
+        { delivery_id:'D002', delivery_partner:'QuickMove', package_type:'Medium', vehicle_type:'Van', delivery_mode:'Road', region:'South', weather_condition:'Rain', distance_km:22, package_weight_kg:5, expected_time_hours:3, delivery_time_hours:4.5, delayed:'yes', delivery_cost:220, delivery_rating:3.9 },
+        { delivery_id:'D003', delivery_partner:'FastShip', package_type:'Large', vehicle_type:'Truck', delivery_mode:'Road', region:'East', weather_condition:'Clear', distance_km:120, package_weight_kg:25, expected_time_hours:18, delivery_time_hours:20, delayed:'yes', delivery_cost:1200, delivery_rating:4.1 },
+        { delivery_id:'D004', delivery_partner:'AirMove', package_type:'Small', vehicle_type:'Plane', delivery_mode:'Air', region:'West', weather_condition:'Storm', distance_km:800, package_weight_kg:2, expected_time_hours:6, delivery_time_hours:5.8, delayed:'no', delivery_cost:950, delivery_rating:4.6 }
+      ];
+      rawData = sample; data = preprocess(sample); populateSelects(); renderAll();
+    });
+
+    resetBtn.addEventListener('click', ()=>{ rawData=[]; data=[]; populateSelects(); renderAll(); filterCount.textContent='No data loaded'; });
+
+    function populateSelects(){
+      if(!data.length){ [filterPartner,filterRegion,filterMode,filterWeather,filterPackage].forEach(s=>{ s.innerHTML=''; const o=document.createElement('option'); o.value='__all__'; o.textContent='All'; s.appendChild(o); }); return; }
+      populateSelect(filterPartner, uniqueValues(data,'delivery_partner'));
+      populateSelect(filterRegion, uniqueValues(data,'region'));
+      populateSelect(filterMode, uniqueValues(data,'delivery_mode'));
+      populateSelect(filterWeather, uniqueValues(data,'weather_condition'));
+      populateSelect(filterPackage, uniqueValues(data,'package_type'));
+      filterCount.textContent = `${data.length.toLocaleString('en-IN')} deliveries loaded`;
+    }
+
+    // ----------------------- Buttons -----------------------
+    applyBtn.addEventListener('click', ()=>{ renderAll(); });
+    clearBtn.addEventListener('click', ()=>{ [filterPartner,filterRegion,filterMode,filterWeather,filterDelayed,filterPackage].forEach(f=> f.value='__all__'); renderAll(); });
+
+    // Download partner CSV (simple export)
+    document.getElementById('download-partner').addEventListener('click', ()=>{
+      const filtered = applyFiltersToData();
+      const grouped = {};
+      filtered.forEach(r=>{
+        const k = r.delivery_partner;
+        if(!grouped[k]) grouped[k] = {total:0,onTime:0,cost:0};
+        grouped[k].total++; if(r.delayed==='no') grouped[k].onTime++; if(r.delivery_cost) grouped[k].cost += r.delivery_cost;
+      });
+      const rows = [['partner','total_deliveries','on_time_count','on_time_pct','total_cost']];
+      Object.keys(grouped).forEach(p=>{ const g=grouped[p]; rows.push([p,g.total,g.onTime,((g.onTime/g.total)*100).toFixed(1),Math.round(g.cost)]); });
+      const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type:'text/csv' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'partner_summary.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Initialize empty selects
+    populateSelects();
+  </script>
+</body>
+</html>
